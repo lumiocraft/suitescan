@@ -1,0 +1,17 @@
+[1mlumio-tlsscan: expired.badssl.com[0m
+  cert:     [36m*.badssl.com[0m issued by COMODO RSA Domain Validation Secure Server CA
+  expires:  [31m2015-04-12 (-4250 days left)[0m
+  SANs:     [90m*.badssl.com, badssl.com[0m
+  session:  TLSv1.2 with ECDHE-RSA-AES128-GCM-SHA256
+  TLS:      [90mTLS1.0 —[0m   [90mTLS1.1 —[0m   [32mTLS1.2 ✓[0m   [33mTLS1.3 refused[0m
+  HSTS:     [33mmissing[0m
+
+  [31m[HIGH]  [0m certificate chain does not verify
+           [90m[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1007)[0m
+           fix: fix the chain, hostname match, or expiry; do not deploy unverifiable certs
+  [31m[HIGH]  [0m certificate expired
+           [90mnotAfter was 2015-04-12T23:59:59+00:00[0m
+           fix: renew the certificate now
+  [90m[LOW]   [0m no HSTS header
+           [90mStrict-Transport-Security missing on https://expired.badssl.com/[0m
+           fix: serve Strict-Transport-Security: max-age=31536000; includeSubDomains

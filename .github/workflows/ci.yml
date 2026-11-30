@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.9", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Compile
+        run: python -m py_compile tlsscan.py scripts/make_demo.py tests/test_tlsscan.py
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+      - name: Offline smoke
+        run: |
+          python tlsscan.py --version
+          python -c "import tlsscan; print(tlsscan.parse_target('example.com:8443'))"
+      - name: Build single-file pyz
+        run: |
+          mkdir -p build/app
+          cp tlsscan.py build/app/__main__.py
+          python -m zipapp build/app -p "/usr/bin/env python3" -o lumio-tlsscan.pyz
+          python lumio-tlsscan.pyz --version

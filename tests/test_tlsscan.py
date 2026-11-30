@@ -1,0 +1,168 @@
+import os
+import shutil
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from datetime import datetime, timezone, timedelta
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import tlsscan
+
+HAVE_OPENSSL = shutil.which("openssl") is not None
+
+
+def make_cert(days=30, cn="test.local"):
+    d = tempfile.mkdtemp()
+    key = os.path.join(d, "key.pem")
+    crt = os.path.join(d, "crt.pem")
+    subprocess.run(
+        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+         "-keyout", key, "-out", crt, "-days", str(days),
+         "-subj", "/CN=%s" % cn,
+         "-addext", "subjectAltName=DNS:%s,DNS:www.%s" % (cn, cn)],
+        check=True, capture_output=True)
+    return crt, key
+
+
+def tls_server(crt, key, min_v=ssl.TLSVersion.TLSv1_2, max_v=None):
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(crt, key)
+    ctx.minimum_version = min_v
+    if max_v:
+        ctx.maximum_version = max_v
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(32)
+    port = srv.getsockname()[1]
+
+    def loop():
+        while True:
+            try:
+                conn, _ = srv.accept()
+            except OSError:
+                return
+            try:
+                tls = ctx.wrap_socket(conn, server_side=True)
+                tls.close()
+            except (ssl.SSLError, OSError):
+                pass
+
+    threading.Thread(target=loop, daemon=True).start()
+    return port
+
+
+class TestParseTarget(unittest.TestCase):
+    def test_forms(self):
+        self.assertEqual(tlsscan.parse_target("example.com"), ("example.com", 443))
+        self.assertEqual(tlsscan.parse_target("example.com:8443"), ("example.com", 8443))
+        self.assertEqual(tlsscan.parse_target("https://example.com/path"), ("example.com", 443))
+
+
+class TestCertFacts(unittest.TestCase):
+    def test_days_and_flags(self):
+        future = datetime.now(timezone.utc) + timedelta(days=10)
+        past = datetime.now(timezone.utc) - timedelta(days=10)
+        cert = {
+            "subject": ((("commonName", "a.test"),),),
+            "issuer": ((("commonName", "CA"),),),
+            "subjectAltName": (("DNS", "a.test"), ("DNS", "www.a.test")),
+            "notBefore": past.strftime("%b %d %H:%M:%S %Y GMT"),
+            "notAfter": future.strftime("%b %d %H:%M:%S %Y GMT"),
+            "serialNumber": "AB12",
+        }
+        facts = tlsscan.cert_facts(cert)
+        self.assertEqual(facts["subject_cn"], "a.test")
+        self.assertEqual(facts["issuer_cn"], "CA")
+        self.assertIn(facts["days_left"], (9, 10))
+        self.assertFalse(facts["expired"])
+        self.assertFalse(facts["self_signed"])
+        self.assertEqual(len(facts["sans"]), 2)
+
+
+@unittest.skipUnless(HAVE_OPENSSL, "openssl not installed")
+class TestLiveScan(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.crt, cls.key = make_cert(days=30, cn="localhost")
+        cls.port = tls_server(cls.crt, cls.key)
+
+    def test_scan_self_signed_flags(self):
+        result = tlsscan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
+        titles = [f["title"] for f in result["findings"]]
+        self.assertTrue(any("does not verify" in t or "self-signed" in t for t in titles))
+        self.assertIn("TLS 1.2", result["protocols"])
+        self.assertEqual(result["cert"]["subject_cn"], "localhost")
+        self.assertIn(result["cert"]["days_left"], (29, 30))
+        self.assertFalse(result["cert"]["expired"])
+
+    def test_protocol_refusal(self):
+        result = tlsscan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
+        # server only speaks 1.2+; 1.0/1.1 must be refused or unsupported
+        for old in ("TLS 1.0", "TLS 1.1"):
+            self.assertIn(result["protocols"][old], (False, None))
+        self.assertTrue(result["protocols"]["TLS 1.2"] in (True, "TLSv1.2"))
+
+    def test_old_tls_server_flagged(self):
+        try:
+            port = tls_server(self.crt, self.key,
+                              min_v=ssl.TLSVersion.TLSv1_2,
+                              max_v=ssl.TLSVersion.TLSv1_2)
+        except ssl.SSLError:
+            self.skipTest("build cannot restrict to 1.2 only")
+        result = tlsscan.scan("localhost:%d" % port, timeout=4, do_hsts=False)
+        # modern floor still satisfied (1.2 allowed); no "no modern TLS" finding
+        self.assertFalse(any(f["title"].startswith("no modern") for f in result["findings"]))
+
+    def test_cli_exit_codes(self):
+        rc = tlsscan.main(["--no-color", "--no-hsts", "localhost:%d" % self.port])
+        self.assertEqual(rc, 0)  # findings exist but no gate given
+        rc = tlsscan.main(["--no-color", "--no-hsts", "--fail-on-findings",
+                           "localhost:%d" % self.port])
+        self.assertEqual(rc, 1)  # self-signed is a finding
+        rc = tlsscan.main(["--no-color", "--no-hsts", "--fail-if-days", "10",
+                           "localhost:%d" % self.port])
+        self.assertEqual(rc, 0)  # 30-day cert is fine
+        rc = tlsscan.main(["--no-color", "--no-hsts", "--fail-if-days", "60",
+                           "localhost:%d" % self.port])
+        self.assertEqual(rc, 1)
+
+    def test_cli_json(self):
+        rc = tlsscan.main(["--json", "--no-hsts", "localhost:%d" % self.port])
+        self.assertEqual(rc, 0)
+
+    def test_unreachable(self):
+        s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close()
+        rc = tlsscan.main(["--no-color", "127.0.0.1:%d" % p])
+        self.assertEqual(rc, 2)
+
+    def test_render(self):
+        result = tlsscan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
+        text = tlsscan.render(result, tlsscan.Palette(True))
+        self.assertIn("\x1b[", text)
+        self.assertIn("TLS", text)
+
+
+class TestHandshakeFailure(unittest.TestCase):
+    def test_non_tls_port_is_clean_error(self):
+        srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(4)
+        port = srv.getsockname()[1]
+        def loop():
+            while True:
+                try:
+                    c, _ = srv.accept()
+                except OSError:
+                    return
+                c.sendall(b"HTTP/1.0 200 OK\r\n\r\nhi"); c.close()
+        threading.Thread(target=loop, daemon=True).start()
+        rc = tlsscan.main(["--no-color", "--timeout", "3", "127.0.0.1:%d" % port])
+        srv.close()
+        self.assertEqual(rc, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
