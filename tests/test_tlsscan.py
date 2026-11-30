@@ -19,12 +19,12 @@ def make_cert(days=30, cn="test.local"):
     d = tempfile.mkdtemp()
     key = os.path.join(d, "key.pem")
     crt = os.path.join(d, "crt.pem")
-    subprocess.run(
-        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
-         "-keyout", key, "-out", crt, "-days", str(days),
-         "-subj", "/CN=%s" % cn,
-         "-addext", "subjectAltName=DNS:%s,DNS:www.%s" % (cn, cn)],
-        check=True, capture_output=True)
+    base = ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key,
+            "-out", crt, "-days", str(days), "-subj", "/CN=" + cn]
+    # LibreSSL (macOS system openssl) has no -addext; the SAN is not needed by these tests
+    san = ["-addext", "subjectAltName=DNS:" + cn]
+    if subprocess.run(base + san, capture_output=True).returncode != 0:
+        subprocess.run(base, check=True, capture_output=True)
     return crt, key
 
 
