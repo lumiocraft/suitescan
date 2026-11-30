@@ -6,6 +6,11 @@ Point it at a host and get the certificate, expiry countdown, which TLS versions
 accepts, whether HSTS is set, and a list of findings with a concrete fix for each. One Python
 file, no OpenSSL binary, no pip install.
 
+```sh
+curl -LO https://github.com/lumiocraft/lumio-tlsscan/releases/latest/download/lumio-tlsscan.pyz && chmod +x lumio-tlsscan.pyz
+./lumio-tlsscan.pyz example.com   # needs only Python 3.9+
+```
+
 ![tlsscan on an expired certificate](docs/expired.png)
 
 ![tlsscan on a healthy host](docs/healthy.png)
@@ -37,6 +42,13 @@ curl -LO https://github.com/lumiocraft/lumio-tlsscan/releases/latest/download/lu
 chmod +x lumio-tlsscan.pyz
 ```
 
+Verify the download against the checksums published with the release:
+
+```sh
+curl -LO https://github.com/lumiocraft/lumio-tlsscan/releases/latest/download/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
 Or copy `tlsscan.py`. It is the whole program.
 
 ## Usage
@@ -64,6 +76,9 @@ python3 scripts/make_demo.py            # regenerate docs/ captures (needs netwo
 
 The images in `docs/` are renders of real `tlsscan` runs (github.com and expired.badssl.com)
 captured by `scripts/make_demo.py`.
+
+Contributions are welcome: open an issue first for anything bigger than a bug fix, keep the
+tool dependency-free, and add a test with each change.
 
 ## License
 
