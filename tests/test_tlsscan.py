@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import socket
 import ssl
@@ -201,6 +202,20 @@ class TestCertDecodeGuard(unittest.TestCase):
                 self.assertIn("could not be decoded", str(exc))
         finally:
             tlsscan.fetch_cert = orig
+
+
+class AccentColorTest(unittest.TestCase):
+    """The highlight color is amber; blue, purple and cyan ANSI codes are never used."""
+
+    def test_accent_is_amber(self):
+        self.assertEqual(tlsscan.Palette(True).accent("x"), "\x1b[1;33mx\x1b[0m")
+        self.assertEqual(tlsscan.Palette(False).accent("x"), "x")
+        self.assertFalse(hasattr(tlsscan.Palette, "cyan"))
+
+    def test_no_blue_family_codes_in_source(self):
+        with open(tlsscan.__file__, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIsNone(re.search(r'_(?:w|wrap)\("(?:34|35|36|94|95|96)"', src))
 
 
 if __name__ == "__main__":

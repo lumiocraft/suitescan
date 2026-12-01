@@ -17,7 +17,7 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 PROTOCOLS = [
     ("TLS 1.0", ssl.TLSVersion.TLSv1, False),
@@ -224,7 +224,7 @@ class Palette:
     def red(self, t): return self._w("31", t)
     def yellow(self, t): return self._w("33", t)
     def green(self, t): return self._w("32", t)
-    def cyan(self, t): return self._w("36", t)
+    def accent(self, t): return self._w("1;33", t)
     def dim(self, t): return self._w("90", t)
     def bold(self, t): return self._w("1", t)
 
@@ -238,7 +238,7 @@ def render(result, pal):
         exp = pal.red(exp)
     elif cert["days_left"] is not None and cert["days_left"] <= 14:
         exp = pal.yellow(exp)
-    lines.append("  cert:     %s issued by %s" % (pal.cyan(cert["subject_cn"]),
+    lines.append("  cert:     %s issued by %s" % (pal.accent(cert["subject_cn"]),
                                                   cert["issuer_cn"]))
     lines.append("  expires:  %s" % exp)
     if cert["sans"]:
