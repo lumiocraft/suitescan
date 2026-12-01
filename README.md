@@ -16,9 +16,9 @@ curl -LO https://github.com/lumiocraft/lumio-tlsscan/releases/latest/download/lu
 ![tlsscan on a healthy host](docs/healthy.png)
 
 [![CI](https://github.com/lumiocraft/lumio-tlsscan/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/lumio-tlsscan/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/lumiocraft/lumio-tlsscan)](https://github.com/lumiocraft/lumio-tlsscan/releases)
+[![release](https://img.shields.io/github/v/release/lumiocraft/lumio-tlsscan?color=d97706)](https://github.com/lumiocraft/lumio-tlsscan/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![python: 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org)
+[![python: 3.9+](https://img.shields.io/badge/python-3.9%2B-d97706.svg)](https://www.python.org)
 
 ## Why tlsscan
 
