@@ -57,6 +57,12 @@ Or copy `tlsscan.py`. It is the whole program.
 tlsscan example.com
 tlsscan example.com:8443 https://other.example.org
 tlsscan example.com --json
+```
+
+With multiple targets, `--json` prints one complete JSON object per target, concatenated
+(not wrapped in an array); parse it as a JSON stream.
+
+```sh
 tlsscan example.com --fail-if-days 21     # cron / CI: exit 1 when the cert expires soon
 tlsscan example.com --fail-if-old-tls     # exit 1 if TLS 1.0 or 1.1 is accepted
 tlsscan example.com --fail-on-findings    # strictest gate
@@ -66,6 +72,16 @@ Exit codes: `0` ok, `1` a gate tripped, `2` unreachable host or handshake failur
 
 Protocol probes depend on what your local Python/OpenSSL build allows. A protocol shown as
 `-` is not offered or cannot be tested from this client.
+
+## Scope and limits
+
+- The HSTS probe is a verified HTTPS request to the host: on a 443 host whose certificate
+  chain is broken, the probe cannot complete and HSTS reports as not set, even if the
+  header is present. Check the certificate finding first in that case.
+- If a handshake succeeds but the certificate cannot be decoded, tlsscan refuses to print
+  empty "?" fields and reports an error (exit 2) instead.
+- Tests run offline against local fixture servers (generated self-signed certificates);
+  no public-network sweep runs in CI.
 
 ## Development
 

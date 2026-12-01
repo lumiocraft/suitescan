@@ -164,5 +164,44 @@ class TestHandshakeFailure(unittest.TestCase):
         self.assertEqual(rc, 2)
 
 
+class TestInputValidation(unittest.TestCase):
+    def test_timeout_nan_exits_2_without_traceback(self):
+        import io
+        from contextlib import redirect_stderr
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc = tlsscan.main(["--no-color", "--timeout", "nan", "example.com"])
+        self.assertEqual(rc, 2)
+        self.assertIn("--timeout", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+
+    def test_timeout_negative_and_inf_exit_2(self):
+        import io
+        from contextlib import redirect_stderr
+        for val in ("-1", "0", "inf", "-inf"):
+            err = io.StringIO()
+            with redirect_stderr(err):
+                # = form so argparse accepts negative-looking values
+                rc = tlsscan.main(["--no-color", "--timeout=" + val, "example.com"])
+            self.assertEqual(rc, 2, val)
+            self.assertNotIn("Traceback", err.getvalue())
+
+
+class TestCertDecodeGuard(unittest.TestCase):
+    def test_undecodable_cert_after_handshake_is_error_not_empty_fields(self):
+        def fake_fetch(host, port, timeout):
+            return {}, ("TLS_AES_256_GCM_SHA384", "TLSv1.3"), "TLSv1.3"
+        orig = tlsscan.fetch_cert
+        tlsscan.fetch_cert = fake_fetch
+        try:
+            try:
+                tlsscan.scan("example.com", timeout=1, do_hsts=False)
+                raise AssertionError("scan should have raised ScanError")
+            except tlsscan.ScanError as exc:
+                self.assertIn("could not be decoded", str(exc))
+        finally:
+            tlsscan.fetch_cert = orig
+
+
 if __name__ == "__main__":
     unittest.main()

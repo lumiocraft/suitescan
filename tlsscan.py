@@ -9,6 +9,7 @@ import warnings
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 import argparse
 import json
+import math
 import os
 import socket
 import ssl
@@ -153,6 +154,10 @@ def scan(target, timeout=6.0, do_hsts=True, verify=True):
     except OSError as exc:
         raise ScanError("%s: %s" % (target, exc))
 
+    if not cert:
+        raise ScanError("%s: handshake succeeded but the certificate could "
+                        "not be decoded; refusing to report empty fields" % target)
+
     facts = cert_facts(cert)
     protocols = {}
     for name, version, _modern in PROTOCOLS:
@@ -294,6 +299,11 @@ def main(argv=None):
                    help="exit 1 on any finding")
     p.add_argument("--no-color", dest="color", action="store_false")
     args = p.parse_args(argv)
+
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        print("tlsscan: --timeout must be a positive finite number, got %r"
+              % args.timeout, file=sys.stderr)
+        return 2
 
     tty = sys.stdout.isatty() if hasattr(sys.stdout, "isatty") else False
     pal = Palette(args.color and (tty or os.environ.get("TLSSCAN_FORCE_COLOR") == "1"))
