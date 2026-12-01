@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lumio-suitescan: TLS configuration and certificate hygiene scanner.
+"""suitescan: TLS configuration and certificate hygiene scanner.
 
 Connects to TLS services, reports certificate chain details and expiry,
 probes which protocol versions the server still accepts, checks HSTS, and
@@ -128,7 +128,7 @@ def cert_facts(cert):
 def check_hsts(host, timeout):
     url = "https://%s/" % host
     req = urllib.request.Request(url, method="HEAD",
-                                 headers={"User-Agent": "lumio-suitescan/" + VERSION})
+                                 headers={"User-Agent": "suitescan/" + VERSION})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.headers.get("Strict-Transport-Security")
@@ -232,7 +232,7 @@ class Palette:
 def render(result, pal):
     lines = []
     cert = result["cert"]
-    lines.append(pal.bold("lumio-suitescan: %s" % result["target"]))
+    lines.append(pal.bold("suitescan: %s" % result["target"]))
     exp = "%s (%s days left)" % ((cert["not_after"] or "?")[:10], cert["days_left"])
     if cert["expired"]:
         exp = pal.red(exp)

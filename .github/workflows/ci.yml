@@ -26,5 +26,5 @@ jobs:
         run: |
           mkdir -p build/app
           cp suitescan.py build/app/__main__.py
-          python -m zipapp build/app -p "/usr/bin/env python3" -o lumio-suitescan.pyz
-          python lumio-suitescan.pyz --version
+          python -m zipapp build/app -p "/usr/bin/env python3" -o suitescan.pyz
+          python suitescan.pyz --version

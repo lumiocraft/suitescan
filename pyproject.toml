@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lumio-suitescan"
+name = "suitescan"
 version = "1.1.0"
 description = "TLS configuration and certificate hygiene scanner with CI exit codes. Zero dependencies"
 readme = "README.md"
@@ -13,7 +13,7 @@ authors = [{name = "Lumio"}]
 keywords = ["tls", "ssl", "certificate", "hsts", "security", "cli", "devops"]
 
 [project.urls]
-Homepage = "https://github.com/lumiocraft/lumio-suitescan"
+Homepage = "https://github.com/lumiocraft/suitescan"
 
 [project.scripts]
 suitescan = "suitescan:main"

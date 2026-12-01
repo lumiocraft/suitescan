@@ -1,4 +1,4 @@
-# lumio-suitescan
+# suitescan
 
 **TLS configuration and certificate hygiene scanner with CI exit codes. Zero dependencies.**
 
@@ -7,16 +7,16 @@ accepts, whether HSTS is set, and a list of findings with a concrete fix for eac
 file, no OpenSSL binary, no pip install.
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-suitescan/releases/latest/download/lumio-suitescan.pyz && chmod +x lumio-suitescan.pyz
-./lumio-suitescan.pyz example.com   # needs only Python 3.9+
+curl -LO https://github.com/lumiocraft/suitescan/releases/latest/download/suitescan.pyz && chmod +x suitescan.pyz
+./suitescan.pyz example.com   # needs only Python 3.9+
 ```
 
 ![suitescan on an expired certificate](docs/expired.png)
 
 ![suitescan on a healthy host](docs/healthy.png)
 
-[![CI](https://github.com/lumiocraft/lumio-suitescan/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/lumio-suitescan/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/lumiocraft/lumio-suitescan?color=d97706)](https://github.com/lumiocraft/lumio-suitescan/releases)
+[![CI](https://github.com/lumiocraft/suitescan/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/suitescan/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/lumiocraft/suitescan?color=d97706)](https://github.com/lumiocraft/suitescan/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![python: 3.9+](https://img.shields.io/badge/python-3.9%2B-d97706.svg)](https://www.python.org)
 
@@ -26,7 +26,7 @@ Inspired by [SSLyze](https://github.com/nabla-c0d3/sslyze) (3.3k+ stars), the st
 scanner. SSLyze is thorough but is a package with native dependencies. suitescan covers the
 checks most teams gate deploys on, in a file you can drop on any box or CI runner.
 
-| | openssl s_client | SSLyze | lumio-suitescan |
+| | openssl s_client | SSLyze | suitescan |
 |---|---|---|---|
 | Cert expiry countdown | manual parsing | yes | yes |
 | Per-protocol probe (1.0 to 1.3) | one flag per run | yes | one run |
@@ -38,14 +38,14 @@ checks most teams gate deploys on, in a file you can drop on any box or CI runne
 ## Install
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-suitescan/releases/latest/download/lumio-suitescan.pyz
-chmod +x lumio-suitescan.pyz
+curl -LO https://github.com/lumiocraft/suitescan/releases/latest/download/suitescan.pyz
+chmod +x suitescan.pyz
 ```
 
 Verify the download against the checksums published with the release:
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-suitescan/releases/latest/download/SHA256SUMS.txt
+curl -LO https://github.com/lumiocraft/suitescan/releases/latest/download/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
