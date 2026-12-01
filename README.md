@@ -1,4 +1,4 @@
-# lumio-tlsscan
+# lumio-suitescan
 
 **TLS configuration and certificate hygiene scanner with CI exit codes. Zero dependencies.**
 
@@ -7,26 +7,26 @@ accepts, whether HSTS is set, and a list of findings with a concrete fix for eac
 file, no OpenSSL binary, no pip install.
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-tlsscan/releases/latest/download/lumio-tlsscan.pyz && chmod +x lumio-tlsscan.pyz
-./lumio-tlsscan.pyz example.com   # needs only Python 3.9+
+curl -LO https://github.com/lumiocraft/lumio-suitescan/releases/latest/download/lumio-suitescan.pyz && chmod +x lumio-suitescan.pyz
+./lumio-suitescan.pyz example.com   # needs only Python 3.9+
 ```
 
-![tlsscan on an expired certificate](docs/expired.png)
+![suitescan on an expired certificate](docs/expired.png)
 
-![tlsscan on a healthy host](docs/healthy.png)
+![suitescan on a healthy host](docs/healthy.png)
 
-[![CI](https://github.com/lumiocraft/lumio-tlsscan/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/lumio-tlsscan/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/lumiocraft/lumio-tlsscan?color=d97706)](https://github.com/lumiocraft/lumio-tlsscan/releases)
+[![CI](https://github.com/lumiocraft/lumio-suitescan/actions/workflows/ci.yml/badge.svg)](https://github.com/lumiocraft/lumio-suitescan/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/lumiocraft/lumio-suitescan?color=d97706)](https://github.com/lumiocraft/lumio-suitescan/releases)
 [![license: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![python: 3.9+](https://img.shields.io/badge/python-3.9%2B-d97706.svg)](https://www.python.org)
 
-## Why tlsscan
+## Why suitescan
 
 Inspired by [SSLyze](https://github.com/nabla-c0d3/sslyze) (3.3k+ stars), the standard fast TLS
-scanner. SSLyze is thorough but is a package with native dependencies. tlsscan covers the
+scanner. SSLyze is thorough but is a package with native dependencies. suitescan covers the
 checks most teams gate deploys on, in a file you can drop on any box or CI runner.
 
-| | openssl s_client | SSLyze | lumio-tlsscan |
+| | openssl s_client | SSLyze | lumio-suitescan |
 |---|---|---|---|
 | Cert expiry countdown | manual parsing | yes | yes |
 | Per-protocol probe (1.0 to 1.3) | one flag per run | yes | one run |
@@ -38,34 +38,34 @@ checks most teams gate deploys on, in a file you can drop on any box or CI runne
 ## Install
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-tlsscan/releases/latest/download/lumio-tlsscan.pyz
-chmod +x lumio-tlsscan.pyz
+curl -LO https://github.com/lumiocraft/lumio-suitescan/releases/latest/download/lumio-suitescan.pyz
+chmod +x lumio-suitescan.pyz
 ```
 
 Verify the download against the checksums published with the release:
 
 ```sh
-curl -LO https://github.com/lumiocraft/lumio-tlsscan/releases/latest/download/SHA256SUMS.txt
+curl -LO https://github.com/lumiocraft/lumio-suitescan/releases/latest/download/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-Or copy `tlsscan.py`. It is the whole program.
+Or copy `suitescan.py`. It is the whole program.
 
 ## Usage
 
 ```sh
-tlsscan example.com
-tlsscan example.com:8443 https://other.example.org
-tlsscan example.com --json
+suitescan example.com
+suitescan example.com:8443 https://other.example.org
+suitescan example.com --json
 ```
 
 With multiple targets, `--json` prints one complete JSON object per target, concatenated
 (not wrapped in an array); parse it as a JSON stream.
 
 ```sh
-tlsscan example.com --fail-if-days 21     # cron / CI: exit 1 when the cert expires soon
-tlsscan example.com --fail-if-old-tls     # exit 1 if TLS 1.0 or 1.1 is accepted
-tlsscan example.com --fail-on-findings    # strictest gate
+suitescan example.com --fail-if-days 21     # cron / CI: exit 1 when the cert expires soon
+suitescan example.com --fail-if-old-tls     # exit 1 if TLS 1.0 or 1.1 is accepted
+suitescan example.com --fail-on-findings    # strictest gate
 ```
 
 Exit codes: `0` ok, `1` a gate tripped, `2` unreachable host or handshake failure.
@@ -78,7 +78,7 @@ Protocol probes depend on what your local Python/OpenSSL build allows. A protoco
 - The HSTS probe is a verified HTTPS request to the host: on a 443 host whose certificate
   chain is broken, the probe cannot complete and HSTS reports as not set, even if the
   header is present. Check the certificate finding first in that case.
-- If a handshake succeeds but the certificate cannot be decoded, tlsscan refuses to print
+- If a handshake succeeds but the certificate cannot be decoded, suitescan refuses to print
   empty "?" fields and reports an error (exit 2) instead.
 - Tests run offline against local fixture servers (generated self-signed certificates);
   no public-network sweep runs in CI.
@@ -90,7 +90,7 @@ python3 -m unittest discover -s tests   # 10 tests, local TLS server with genera
 python3 scripts/make_demo.py            # regenerate docs/ captures (needs network)
 ```
 
-The images in `docs/` are renders of real `tlsscan` runs (github.com and expired.badssl.com)
+The images in `docs/` are renders of real `suitescan` runs (github.com and expired.badssl.com)
 captured by `scripts/make_demo.py`.
 
 Contributions are welcome: open an issue first for anything bigger than a bug fix, keep the

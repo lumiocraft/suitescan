@@ -15,16 +15,16 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Compile
-        run: python -m py_compile tlsscan.py scripts/make_demo.py tests/test_tlsscan.py
+        run: python -m py_compile suitescan.py scripts/make_demo.py tests/test_suitescan.py
       - name: Tests
         run: python -m unittest discover -s tests -v
       - name: Offline smoke
         run: |
-          python tlsscan.py --version
-          python -c "import tlsscan; print(tlsscan.parse_target('example.com:8443'))"
+          python suitescan.py --version
+          python -c "import suitescan; print(suitescan.parse_target('example.com:8443'))"
       - name: Build single-file pyz
         run: |
           mkdir -p build/app
-          cp tlsscan.py build/app/__main__.py
-          python -m zipapp build/app -p "/usr/bin/env python3" -o lumio-tlsscan.pyz
-          python lumio-tlsscan.pyz --version
+          cp suitescan.py build/app/__main__.py
+          python -m zipapp build/app -p "/usr/bin/env python3" -o lumio-suitescan.pyz
+          python lumio-suitescan.pyz --version

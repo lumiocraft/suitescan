@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lumio-tlsscan: TLS configuration and certificate hygiene scanner.
+"""lumio-suitescan: TLS configuration and certificate hygiene scanner.
 
 Connects to TLS services, reports certificate chain details and expiry,
 probes which protocol versions the server still accepts, checks HSTS, and
@@ -128,7 +128,7 @@ def cert_facts(cert):
 def check_hsts(host, timeout):
     url = "https://%s/" % host
     req = urllib.request.Request(url, method="HEAD",
-                                 headers={"User-Agent": "lumio-tlsscan/" + VERSION})
+                                 headers={"User-Agent": "lumio-suitescan/" + VERSION})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.headers.get("Strict-Transport-Security")
@@ -232,7 +232,7 @@ class Palette:
 def render(result, pal):
     lines = []
     cert = result["cert"]
-    lines.append(pal.bold("lumio-tlsscan: %s" % result["target"]))
+    lines.append(pal.bold("lumio-suitescan: %s" % result["target"]))
     exp = "%s (%s days left)" % ((cert["not_after"] or "?")[:10], cert["days_left"])
     if cert["expired"]:
         exp = pal.red(exp)
@@ -283,10 +283,10 @@ def render(result, pal):
 
 def main(argv=None):
     p = argparse.ArgumentParser(
-        prog="tlsscan",
+        prog="suitescan",
         description="TLS configuration and certificate hygiene scanner. "
                     "Zero dependencies.")
-    p.add_argument("--version", action="version", version="tlsscan " + VERSION)
+    p.add_argument("--version", action="version", version="suitescan " + VERSION)
     p.add_argument("targets", nargs="+", help="host[:port] or https://host")
     p.add_argument("--timeout", type=float, default=6.0)
     p.add_argument("--json", action="store_true")
@@ -301,12 +301,12 @@ def main(argv=None):
     args = p.parse_args(argv)
 
     if not math.isfinite(args.timeout) or args.timeout <= 0:
-        print("tlsscan: --timeout must be a positive finite number, got %r"
+        print("suitescan: --timeout must be a positive finite number, got %r"
               % args.timeout, file=sys.stderr)
         return 2
 
     tty = sys.stdout.isatty() if hasattr(sys.stdout, "isatty") else False
-    pal = Palette(args.color and (tty or os.environ.get("TLSSCAN_FORCE_COLOR") == "1"))
+    pal = Palette(args.color and (tty or os.environ.get("SUITESCAN_FORCE_COLOR") == "1"))
 
     results = []
     rc = 0
@@ -314,7 +314,7 @@ def main(argv=None):
         try:
             result = scan(target, args.timeout, do_hsts=not args.no_hsts)
         except ScanError as exc:
-            print("tlsscan: %s" % exc, file=sys.stderr)
+            print("suitescan: %s" % exc, file=sys.stderr)
             rc = 2
             continue
         results.append(result)

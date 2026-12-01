@@ -11,7 +11,7 @@ import unittest
 from datetime import datetime, timezone, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import tlsscan
+import suitescan
 
 HAVE_OPENSSL = shutil.which("openssl") is not None
 
@@ -59,9 +59,9 @@ def tls_server(crt, key, min_v=ssl.TLSVersion.TLSv1_2, max_v=None):
 
 class TestParseTarget(unittest.TestCase):
     def test_forms(self):
-        self.assertEqual(tlsscan.parse_target("example.com"), ("example.com", 443))
-        self.assertEqual(tlsscan.parse_target("example.com:8443"), ("example.com", 8443))
-        self.assertEqual(tlsscan.parse_target("https://example.com/path"), ("example.com", 443))
+        self.assertEqual(suitescan.parse_target("example.com"), ("example.com", 443))
+        self.assertEqual(suitescan.parse_target("example.com:8443"), ("example.com", 8443))
+        self.assertEqual(suitescan.parse_target("https://example.com/path"), ("example.com", 443))
 
 
 class TestCertFacts(unittest.TestCase):
@@ -76,7 +76,7 @@ class TestCertFacts(unittest.TestCase):
             "notAfter": future.strftime("%b %d %H:%M:%S %Y GMT"),
             "serialNumber": "AB12",
         }
-        facts = tlsscan.cert_facts(cert)
+        facts = suitescan.cert_facts(cert)
         self.assertEqual(facts["subject_cn"], "a.test")
         self.assertEqual(facts["issuer_cn"], "CA")
         self.assertIn(facts["days_left"], (9, 10))
@@ -93,7 +93,7 @@ class TestLiveScan(unittest.TestCase):
         cls.port = tls_server(cls.crt, cls.key)
 
     def test_scan_self_signed_flags(self):
-        result = tlsscan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
+        result = suitescan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
         titles = [f["title"] for f in result["findings"]]
         self.assertTrue(any("does not verify" in t or "self-signed" in t for t in titles))
         self.assertIn("TLS 1.2", result["protocols"])
@@ -102,7 +102,7 @@ class TestLiveScan(unittest.TestCase):
         self.assertFalse(result["cert"]["expired"])
 
     def test_protocol_refusal(self):
-        result = tlsscan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
+        result = suitescan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
         # server only speaks 1.2+; 1.0/1.1 must be refused or unsupported
         for old in ("TLS 1.0", "TLS 1.1"):
             self.assertIn(result["protocols"][old], (False, None))
@@ -115,35 +115,35 @@ class TestLiveScan(unittest.TestCase):
                               max_v=ssl.TLSVersion.TLSv1_2)
         except ssl.SSLError:
             self.skipTest("build cannot restrict to 1.2 only")
-        result = tlsscan.scan("localhost:%d" % port, timeout=4, do_hsts=False)
+        result = suitescan.scan("localhost:%d" % port, timeout=4, do_hsts=False)
         # modern floor still satisfied (1.2 allowed); no "no modern TLS" finding
         self.assertFalse(any(f["title"].startswith("no modern") for f in result["findings"]))
 
     def test_cli_exit_codes(self):
-        rc = tlsscan.main(["--no-color", "--no-hsts", "localhost:%d" % self.port])
+        rc = suitescan.main(["--no-color", "--no-hsts", "localhost:%d" % self.port])
         self.assertEqual(rc, 0)  # findings exist but no gate given
-        rc = tlsscan.main(["--no-color", "--no-hsts", "--fail-on-findings",
+        rc = suitescan.main(["--no-color", "--no-hsts", "--fail-on-findings",
                            "localhost:%d" % self.port])
         self.assertEqual(rc, 1)  # self-signed is a finding
-        rc = tlsscan.main(["--no-color", "--no-hsts", "--fail-if-days", "10",
+        rc = suitescan.main(["--no-color", "--no-hsts", "--fail-if-days", "10",
                            "localhost:%d" % self.port])
         self.assertEqual(rc, 0)  # 30-day cert is fine
-        rc = tlsscan.main(["--no-color", "--no-hsts", "--fail-if-days", "60",
+        rc = suitescan.main(["--no-color", "--no-hsts", "--fail-if-days", "60",
                            "localhost:%d" % self.port])
         self.assertEqual(rc, 1)
 
     def test_cli_json(self):
-        rc = tlsscan.main(["--json", "--no-hsts", "localhost:%d" % self.port])
+        rc = suitescan.main(["--json", "--no-hsts", "localhost:%d" % self.port])
         self.assertEqual(rc, 0)
 
     def test_unreachable(self):
         s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close()
-        rc = tlsscan.main(["--no-color", "127.0.0.1:%d" % p])
+        rc = suitescan.main(["--no-color", "127.0.0.1:%d" % p])
         self.assertEqual(rc, 2)
 
     def test_render(self):
-        result = tlsscan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
-        text = tlsscan.render(result, tlsscan.Palette(True))
+        result = suitescan.scan("localhost:%d" % self.port, timeout=4, do_hsts=False)
+        text = suitescan.render(result, suitescan.Palette(True))
         self.assertIn("\x1b[", text)
         self.assertIn("TLS", text)
 
@@ -160,7 +160,7 @@ class TestHandshakeFailure(unittest.TestCase):
                     return
                 c.sendall(b"HTTP/1.0 200 OK\r\n\r\nhi"); c.close()
         threading.Thread(target=loop, daemon=True).start()
-        rc = tlsscan.main(["--no-color", "--timeout", "3", "127.0.0.1:%d" % port])
+        rc = suitescan.main(["--no-color", "--timeout", "3", "127.0.0.1:%d" % port])
         srv.close()
         self.assertEqual(rc, 2)
 
@@ -171,7 +171,7 @@ class TestInputValidation(unittest.TestCase):
         from contextlib import redirect_stderr
         err = io.StringIO()
         with redirect_stderr(err):
-            rc = tlsscan.main(["--no-color", "--timeout", "nan", "example.com"])
+            rc = suitescan.main(["--no-color", "--timeout", "nan", "example.com"])
         self.assertEqual(rc, 2)
         self.assertIn("--timeout", err.getvalue())
         self.assertNotIn("Traceback", err.getvalue())
@@ -183,7 +183,7 @@ class TestInputValidation(unittest.TestCase):
             err = io.StringIO()
             with redirect_stderr(err):
                 # = form so argparse accepts negative-looking values
-                rc = tlsscan.main(["--no-color", "--timeout=" + val, "example.com"])
+                rc = suitescan.main(["--no-color", "--timeout=" + val, "example.com"])
             self.assertEqual(rc, 2, val)
             self.assertNotIn("Traceback", err.getvalue())
 
@@ -192,28 +192,28 @@ class TestCertDecodeGuard(unittest.TestCase):
     def test_undecodable_cert_after_handshake_is_error_not_empty_fields(self):
         def fake_fetch(host, port, timeout):
             return {}, ("TLS_AES_256_GCM_SHA384", "TLSv1.3"), "TLSv1.3"
-        orig = tlsscan.fetch_cert
-        tlsscan.fetch_cert = fake_fetch
+        orig = suitescan.fetch_cert
+        suitescan.fetch_cert = fake_fetch
         try:
             try:
-                tlsscan.scan("example.com", timeout=1, do_hsts=False)
+                suitescan.scan("example.com", timeout=1, do_hsts=False)
                 raise AssertionError("scan should have raised ScanError")
-            except tlsscan.ScanError as exc:
+            except suitescan.ScanError as exc:
                 self.assertIn("could not be decoded", str(exc))
         finally:
-            tlsscan.fetch_cert = orig
+            suitescan.fetch_cert = orig
 
 
 class AccentColorTest(unittest.TestCase):
     """The highlight color is amber; blue, purple and cyan ANSI codes are never used."""
 
     def test_accent_is_amber(self):
-        self.assertEqual(tlsscan.Palette(True).accent("x"), "\x1b[1;33mx\x1b[0m")
-        self.assertEqual(tlsscan.Palette(False).accent("x"), "x")
-        self.assertFalse(hasattr(tlsscan.Palette, "cyan"))
+        self.assertEqual(suitescan.Palette(True).accent("x"), "\x1b[1;33mx\x1b[0m")
+        self.assertEqual(suitescan.Palette(False).accent("x"), "x")
+        self.assertFalse(hasattr(suitescan.Palette, "cyan"))
 
     def test_no_blue_family_codes_in_source(self):
-        with open(tlsscan.__file__, encoding="utf-8") as fh:
+        with open(suitescan.__file__, encoding="utf-8") as fh:
             src = fh.read()
         self.assertIsNone(re.search(r'_(?:w|wrap)\("(?:34|35|36|94|95|96)"', src))
 

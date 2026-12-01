@@ -1,12 +1,12 @@
-"""Capture real tlsscan runs: a healthy host and an expired-certificate host."""
+"""Capture real suitescan runs: a healthy host and an expired-certificate host."""
 import os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
-    env = dict(os.environ, TLSSCAN_FORCE_COLOR="1")
+    env = dict(os.environ, SUITESCAN_FORCE_COLOR="1")
     def run(*argv):
-        out = subprocess.run([sys.executable, os.path.join(ROOT, "tlsscan.py")] + list(argv),
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "suitescan.py")] + list(argv),
                              env=env, capture_output=True, text=True)
         return out.stdout + (out.stderr or "")
     good = run("github.com")

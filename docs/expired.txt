@@ -1,4 +1,4 @@
-[1mlumio-tlsscan: expired.badssl.com[0m
+[1mlumio-suitescan: expired.badssl.com[0m
   cert:     [1;33m*.badssl.com[0m issued by COMODO RSA Domain Validation Secure Server CA
   expires:  [31m2015-04-12 (-4250 days left)[0m
   SANs:     [90m*.badssl.com, badssl.com[0m

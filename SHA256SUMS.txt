@@ -1,1 +1,1 @@
-8f879fabfcc2a145c0751c1d1c4720c63f4cf160bcd782c7f5562a09e94425f5  lumio-tlsscan.pyz
+8f879fabfcc2a145c0751c1d1c4720c63f4cf160bcd782c7f5562a09e94425f5  lumio-suitescan.pyz

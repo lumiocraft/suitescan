@@ -1,4 +1,4 @@
-[1mlumio-tlsscan: github.com[0m
+[1mlumio-suitescan: github.com[0m
   cert:     [1;33mgithub.com[0m issued by Sectigo Public Server Authentication CA DV E36
   expires:  2027-01-27 (58 days left)
   SANs:     [90mgithub.com, www.github.com[0m
