@@ -17,7 +17,7 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 
 PROTOCOLS = [
     ("TLS 1.0", ssl.TLSVersion.TLSv1, False),
