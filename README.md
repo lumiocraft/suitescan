@@ -11,6 +11,20 @@ curl -LO https://github.com/lumiocraft/suitescan/releases/latest/download/suites
 ./suitescan.pyz example.com   # needs only Python 3.9+
 ```
 
+**1. A server to check**
+
+![openssl commands starting a TLS 1.2 server with a self-signed certificate](docs/step1-server.png)
+
+**2. Scan it**
+
+![suitescan showing certificate, TLS versions and three findings](docs/step2-scan.png)
+
+**3. Gate a deploy**
+
+![exit codes 1 and 2](docs/step3-gate.png)
+
+Real hosts, from `scripts/make_demo.py`:
+
 ![suitescan on an expired certificate](docs/expired.png)
 
 ![suitescan on a healthy host](docs/healthy.png)
@@ -86,7 +100,7 @@ Protocol probes depend on what your local Python/OpenSSL build allows. A protoco
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests   # 10 tests, local TLS server with generated certs
+python3 -m unittest discover -s tests   # 15 tests, local TLS server with generated certs
 python3 scripts/make_demo.py            # regenerate docs/ captures (needs network)
 ```
 
