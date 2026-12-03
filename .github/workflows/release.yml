@@ -1,0 +1,33 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the single-file .pyz
+        run: |
+          mkdir -p build
+          cp suitescan.py build/
+          python -m zipapp build -m "suitescan:main" -p "/usr/bin/env python3" -o suitescan.pyz
+          sha256sum suitescan.pyz > SHA256SUMS.txt
+      - name: Smoke test the built file
+        run: |
+          chmod +x suitescan.pyz
+          ./suitescan.pyz --version
+          ./suitescan.pyz --help > /dev/null
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            suitescan.pyz
+            SHA256SUMS.txt
